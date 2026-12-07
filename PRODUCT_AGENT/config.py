@@ -6,7 +6,7 @@ from dataclasses import dataclass
 # ============================================================================
 
 os.environ["GOOGLE_GENAI_USE_VERTEXAI"] = "FALSE"
-os.environ["GOOGLE_API_KEY"] = ""  # Replace with your actual API key
+os.environ["GOOGLE_API_KEY"] = "AIzaSyDKUuAlpouaGBhia1H6rYDGq4xbuWdyRrg"  # Replace with your actual API key
 
 # ============================================================================
 
@@ -24,11 +24,11 @@ class FoodHealthConfiguration:
         max_alternatives (int): Maximum number of alternatives to suggest.
         temperature (float): Generation temperature for responses.
     """
-    main_agent_model: str = "gemini-2.5-pro"
-    researcher_model: str = "gemini-2.5-flash"
-    classifier_model: str = "gemini-2.5-flash"
-    alternative_model: str = "gemini-2.5-flash"
-    search_model: str = "gemini-2.5-flash"
+    main_agent_model: str = "gemini-3-flash-preview"
+    researcher_model: str = "gemini-3-flash-preview"
+    classifier_model: str = "gemini-3-flash-preview"
+    alternative_model: str = "gemini-3-flash-preview"
+    search_model: str = "gemini-3-flash-preview"
     max_search_results: int = 5
     max_alternatives: int = 3
     temperature: float = 0.7

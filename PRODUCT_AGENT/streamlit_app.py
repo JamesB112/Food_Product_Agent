@@ -1,41 +1,76 @@
+import os
+import sys
+import traceback
 import streamlit as st
-from agent import root_agent  # Assuming your agent code is in agent_module.py
 
-# --- Streamlit page configuration ---
-st.set_page_config(page_title="Food Health Assistant", layout="wide")
-st.title("🍎 Interactive Food Health Assistant")
-
-# --- Initialize session state ---
-if "history" not in st.session_state:
-    st.session_state.history = []
-
-if "agent_state" not in st.session_state:
-    st.session_state.agent_state = {}
-
-# --- User input ---
-st.sidebar.header("Input Options")
-user_input = st.sidebar.text_input("Enter product(s) or ask a question:")
-
-# --- Submit button ---
-if st.sidebar.button("Analyze / Ask") and user_input.strip():
-    # Call the agent
+# Import root_agent
+try:
+    from PRODUCT_AGENT.agent import root_agent
+except ModuleNotFoundError:
+    file_dir = os.path.dirname(os.path.abspath(__file__))
+    project_root = os.path.abspath(os.path.join(file_dir, os.pardir))
+    if project_root not in sys.path:
+        sys.path.insert(0, project_root)
     try:
-        # Pass existing state so agent can reuse previous results
-        response = root_agent.run(user_input, state=st.session_state.agent_state)
-        
-        # Store conversation history
-        st.session_state.history.append({"user": user_input, "agent": response})
+        from PRODUCT_AGENT.agent import root_agent
+    except Exception:
+        from agent import root_agent
+
+# Import SafeAgentWrapper
+from safe_agent import SafeAgentWrapper
+
+# Wrap the agent
+safe_agent = SafeAgentWrapper(root_agent)
+
+# Streamlit UI setup
+st.set_page_config(page_title="Food Health Assistant", page_icon="🥗", layout="wide")
+st.title("🥗 Food Health Assistant")
+st.caption("Google ADK agent with sub-agents for product research, NOVA, health scoring, and alternatives.")
+
+show_debug = st.sidebar.checkbox("Show debug events", value=False)
+
+prompt = st.text_area(
+    "Ask about food products (analyze, compare, score, alternatives, ingredient deep-dive):",
+    height=140,
+    placeholder="e.g., Compare Weet-Bix vs. Coco Pops for healthiness and NOVA classification.",
+)
+
+# ---------------------------------
+# Run the agent synchronously
+# ---------------------------------
+if st.button("Run") and prompt.strip():
+    try:
+        st.info("Running agent...")
+        # Run the wrapped agent
+        result = safe_agent(prompt)
+
+        # ---------------------------
+        # Display results safely
+        # ---------------------------
+        if isinstance(result, dict):
+            text = result.get("text") or result.get("content") or result.get("message")
+            st.success("Done")
+            st.markdown("---")
+            st.subheader("Output")
+            st.write(text)
+            with st.expander("Full result", expanded=False):
+                st.json(result)
+
+        elif result is None:
+            st.warning("Agent returned no output.")
+
+        else:
+            # Any other object: just print
+            st.success("Done")
+            st.markdown("---")
+            st.subheader("Output (object)")
+            st.write(result)
+
     except Exception as e:
         st.error(f"Error running agent: {e}")
+        if show_debug:
+            st.exception(e)
+            st.code("".join(traceback.format_exc()), language="text")
 
-# --- Display conversation ---
-st.header("Conversation")
-for chat in st.session_state.history:
-    st.markdown(f"**You:** {chat['user']}")
-    st.markdown(f"**Assistant:** {chat['agent']}")
-
-# --- Optionally clear history ---
-if st.sidebar.button("Clear History"):
-    st.session_state.history = []
-    st.session_state.agent_state = {}
-    st.experimental_rerun()
+st.markdown("---")
+st.caption("Run from project root:  `python -m streamlit run PRODUCT_AGENT/streamlit_app.py`")
